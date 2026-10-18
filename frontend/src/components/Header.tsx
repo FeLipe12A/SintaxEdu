@@ -1,23 +1,23 @@
+import { IconButton } from '@/components/IconButton';
+import { colors } from '@/constants/colors';
+import { fontSizes, fontWeights } from '@/constants/typography';
+import { router } from 'expo-router';
 import React from 'react';
 import {
-  View,
-  Text,
-  StyleSheet,
   StyleProp,
+  StyleSheet,
+  Text,
+  View,
   ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
-import { colors } from '@/constants/colors';
-import { fontSizes, fontWeights } from '@/constants/typography';
-import { IconButton } from '@/components/IconButton';
-import { Logo } from '@/components/Logo';
 
 export interface HeaderProps {
   title?: string;
   subtitle?: string;
   showBack?: boolean;
   onBack?: () => void;
+  titleAlign?: 'center' | 'left';
   isBrand?: boolean;
   rightAction?: React.ReactNode;
   rightIcon?: 'more' | 'bookmark' | 'close';
@@ -33,6 +33,7 @@ export const Header: React.FC<HeaderProps> = ({
   subtitle,
   showBack = false,
   onBack,
+  titleAlign = 'center',
   isBrand = false,
   rightAction,
   rightIcon,
@@ -52,6 +53,8 @@ export const Header: React.FC<HeaderProps> = ({
     }
   };
 
+  const isLeftTitle = titleAlign === 'left';
+
   return (
     <View
       style={[
@@ -69,26 +72,31 @@ export const Header: React.FC<HeaderProps> = ({
             <IconButton
               icon="chevron-back"
               variant="surface"
-              size={40}
+              size={42}
               iconSize={22}
               onPress={handleBack}
+              style={isLeftTitle ? styles.backButtonLeft : undefined}
             />
           )}
 
           {isBrand && (
-            <Logo size={32} showText={true} textPosition="right" />
+            <View style={styles.brandContainer}>
+              <Text style={styles.brandSintax}>Sintax</Text>
+              <Text style={styles.brandEdu}>Edu</Text>
+            </View>
           )}
 
-          {!isBrand && !showBack && title && (
-            <View>
+          {/* Título alinhado à esquerda (com ou sem botão de voltar) */}
+          {!isBrand && title && (!showBack || isLeftTitle) && (
+            <View style={styles.leftTitleWrapper}>
               <Text style={styles.titleLeft}>{title}</Text>
               {subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
             </View>
           )}
         </View>
 
-        {/* Centro (Título quando há botão de voltar) */}
-        {showBack && title && (
+        {/* Centro (Título quando há botão de voltar e titleAlign for center) */}
+        {showBack && title && !isLeftTitle && (
           <View style={styles.centerContainer} pointerEvents="none">
             <Text style={styles.titleCenter} numberOfLines={1}>
               {title}
@@ -111,7 +119,7 @@ export const Header: React.FC<HeaderProps> = ({
               variant="surface"
               size={40}
               iconSize={20}
-              onPress={onRightPress || (() => {})}
+              onPress={onRightPress || (() => { })}
             />
           ) : rightIcon === 'bookmark' ? (
             <IconButton
@@ -121,7 +129,7 @@ export const Header: React.FC<HeaderProps> = ({
               iconSize={20}
               color={isBookmarked ? colors.primary : colors.textPrimary}
               active={isBookmarked}
-              onPress={onRightPress || (() => {})}
+              onPress={onRightPress || (() => { })}
             />
           ) : rightIcon === 'close' ? (
             <IconButton
@@ -162,7 +170,30 @@ const styles = StyleSheet.create({
   leftContainer: {
     flexDirection: 'row',
     alignItems: 'center',
+    flex: 1,
     zIndex: 2,
+  },
+  brandContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  brandSintax: {
+    fontSize: fontSizes.xxl,
+    fontWeight: fontWeights.bold,
+    color: colors.textPrimary,
+    letterSpacing: -0.5,
+  },
+  brandEdu: {
+    fontSize: fontSizes.xxl,
+    fontWeight: fontWeights.bold,
+    color: colors.primary,
+    letterSpacing: -0.5,
+  },
+  backButtonLeft: {
+    marginRight: 14,
+  },
+  leftTitleWrapper: {
+    justifyContent: 'center',
   },
   centerContainer: {
     position: 'absolute',
@@ -187,9 +218,10 @@ const styles = StyleSheet.create({
     fontSize: fontSizes.xxl,
     fontWeight: fontWeights.bold,
     color: colors.textPrimary,
+    letterSpacing: -0.3,
   },
   subtitle: {
-    fontSize: fontSizes.sm,
+    fontSize: fontSizes.xs,
     color: colors.textSecondary,
     marginTop: 2,
   },
