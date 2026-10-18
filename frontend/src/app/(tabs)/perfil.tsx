@@ -1,17 +1,16 @@
-import React from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  ScrollView,
-} from 'react-native';
-import { router } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
-import { colors } from '@/constants/colors';
-import { Header } from '@/components/Header';
 import { Button } from '@/components/Button';
+import { colors } from '@/constants/colors';
 import { fontSizes, fontWeights } from '@/constants/typography';
+import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
+import {
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 interface ProfileMenuItem {
   id: string;
@@ -21,6 +20,7 @@ interface ProfileMenuItem {
 }
 
 export default function PerfilScreen() {
+  const insets = useSafeAreaInsets();
   const menuItems: ProfileMenuItem[] = [
     {
       id: 'disciplinas',
@@ -44,23 +44,18 @@ export default function PerfilScreen() {
       id: 'salvos',
       title: 'Conteúdos Salvos',
       icon: 'bookmark-outline',
-      onPress: () => {},
-    },
-    {
-      id: 'sobre',
-      title: 'Sobre o App',
-      icon: 'information-circle-outline',
-      onPress: () => router.push('/sobre'),
+      onPress: () => { },
     },
   ];
 
   return (
     <View style={styles.container}>
-      <Header title="Perfil" />
-
       <ScrollView
         style={styles.scroll}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingTop: Math.max(insets.top, 12) + 32 },
+        ]}
         showsVerticalScrollIndicator={false}
       >
         {/* Cabeçalho do Perfil com Avatar */}
@@ -96,6 +91,29 @@ export default function PerfilScreen() {
               />
             </TouchableOpacity>
           ))}
+        </View>
+
+        {/* Seção Separada: Sobre o App */}
+        <View style={styles.separateSection}>
+          <TouchableOpacity
+            style={styles.singleMenuItem}
+            onPress={() => router.push('/sobre')}
+            activeOpacity={0.7}
+          >
+            <View style={styles.menuItemLeft}>
+              <Ionicons
+                name="information-circle-outline"
+                size={20}
+                color={colors.primary}
+              />
+              <Text style={styles.menuItemTitle}>Sobre o App</Text>
+            </View>
+            <Ionicons
+              name="chevron-forward"
+              size={18}
+              color={colors.textMuted}
+            />
+          </TouchableOpacity>
         </View>
 
         {/* Botão Sair da Conta */}
@@ -162,7 +180,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     borderWidth: 1,
     borderColor: colors.border,
-    marginBottom: 28,
+    marginBottom: 16,
     overflow: 'hidden',
   },
   menuItemRow: {
@@ -193,7 +211,22 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
     fontWeight: fontWeights.medium,
   },
+  separateSection: {
+    backgroundColor: colors.backgroundCard,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: colors.border,
+    marginBottom: 16,
+    overflow: 'hidden',
+  },
+  singleMenuItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 16,
+    paddingHorizontal: 16,
+  },
   logoutButton: {
-    marginTop: 8,
+    marginTop: 0,
   },
 });
