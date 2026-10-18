@@ -1,0 +1,166 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
+  <defs>
+    <linearGradient id="bgGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#0E1628" />
+      <stop offset="100%" stop-color="#070B14" />
+    </linearGradient>
+    <linearGradient id="pageGlow" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#56CCF2" />
+      <stop offset="100%" stop-color="#2F80ED" />
+    </linearGradient>
+  </defs>
+
+  <!-- Fundo Arredondado da Marca (Squircle) -->
+  <rect width="512" height="512" rx="120" ry="120" fill="url(#bgGradient)" />
+
+  <!-- Símbolo de Integral (∫) em Branco com curvas suaves -->
+  <path
+    d="M 262 108
+       C 246 108, 230 118, 230 136
+       C 230 156, 246 176, 252 208
+       C 258 240, 258 274, 252 306
+       C 246 338, 230 354, 230 376
+       C 230 398, 248 406, 260 406
+       C 274 406, 282 396, 282 384
+       C 282 372, 272 366, 264 366
+       C 256 366, 252 372, 248 372
+       C 244 372, 242 366, 246 348
+       C 252 320, 268 284, 272 248
+       C 276 212, 272 178, 266 150
+       C 260 126, 248 122, 248 116
+       C 248 112, 252 110, 260 110
+       C 272 110, 280 120, 280 132
+       C 280 144, 290 148, 298 148
+       C 306 148, 312 140, 312 128
+       C 312 114, 292 108, 262 108 Z"
+    fill="#FFFFFF"
+  />
+
+  <!-- Símbolo da Derivada (dx) em Roxo Claro (#8B95F6) -->
+  <g fill="#8B95F6">
+    <!-- d -->
+    <path
+      d="M 334 148
+         C 334 142, 338 138, 344 138
+         C 350 138, 354 142, 354 148
+         L 354 168
+         C 348 162, 338 160, 328 162
+         C 312 165, 304 178, 304 196
+         C 304 214, 314 228, 330 228
+         C 340 228, 348 222, 354 214
+         L 354 224
+         C 354 228, 358 230, 362 230
+         C 366 230, 370 228, 370 224
+         L 370 148
+         C 370 138, 362 130, 350 130
+         C 340 130, 334 138, 334 148 Z
+         M 354 194
+         C 354 206, 346 216, 336 216
+         C 324 216, 318 206, 318 194
+         C 318 182, 326 172, 336 172
+         C 346 172, 354 182, 354 194 Z"
+    />
+    <!-- x -->
+    <path
+      d="M 384 178
+         C 380 174, 374 174, 370 178
+         C 366 182, 366 188, 370 192
+         L 384 206
+         L 370 220
+         C 366 224, 366 230, 370 234
+         C 374 238, 380 238, 384 234
+         L 396 220
+         L 408 234
+         C 412 238, 418 238, 422 234
+         C 426 230, 426 224, 422 220
+         L 408 206
+         L 422 192
+         C 426 188, 426 182, 422 178
+         C 418 174, 412 174, 408 178
+         L 396 192 Z"
+    />
+  </g>
+
+  <!-- Contorno do Livro Aberto em Cinza Azulado (#2E3D56) -->
+  <path
+    d="M 126 244
+       L 256 292
+       L 386 244
+       L 386 348
+       L 256 396
+       L 126 348 Z"
+    fill="none"
+    stroke="#2A3B52"
+    stroke-width="12"
+    stroke-linejoin="round"
+  />
+
+  <!-- Linha Central (Lombada) -->
+  <line
+    x1="256"
+    y1="292"
+    x2="256"
+    y2="396"
+    stroke="#2A3B52"
+    stroke-width="10"
+    stroke-linecap="round"
+  />
+
+  <!-- Páginas Esquerdas do Livro (3 Linhas Cyan com cantos arredondados) -->
+  <line
+    x1="148"
+    y1="264"
+    x2="236"
+    y2="294"
+    stroke="#38BDF8"
+    stroke-width="12"
+    stroke-linecap="round"
+  />
+  <line
+    x1="156"
+    y1="300"
+    x2="232"
+    y2="326"
+    stroke="#38BDF8"
+    stroke-width="11"
+    stroke-linecap="round"
+  />
+  <line
+    x1="168"
+    y1="336"
+    x2="226"
+    y2="356"
+    stroke="#38BDF8"
+    stroke-width="10"
+    stroke-linecap="round"
+  />
+
+  <!-- Páginas Direitas do Livro (3 Linhas Cyan com cantos arredondados) -->
+  <line
+    x1="364"
+    y1="264"
+    x2="276"
+    y2="294"
+    stroke="#38BDF8"
+    stroke-width="12"
+    stroke-linecap="round"
+  />
+  <line
+    x1="356"
+    y1="300"
+    x2="280"
+    y2="326"
+    stroke="#38BDF8"
+    stroke-width="11"
+    stroke-linecap="round"
+  />
+  <line
+    x1="344"
+    y1="336"
+    x2="286"
+    y2="356"
+    stroke="#38BDF8"
+    stroke-width="10"
+    stroke-linecap="round"
+  />
+</svg>
