@@ -1,65 +1,38 @@
-import React from 'react';
-import {
-  View,
-  ScrollView,
-  StyleSheet,
-  TouchableOpacity,
-  Text,
-} from 'react-native';
-import { router } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
-import { colors } from '@/constants/colors';
+import { Button } from '@/components/Button';
+import { Card } from '@/components/Card';
 import { Header } from '@/components/Header';
 import { Heading } from '@/components/Typography';
-import { Card } from '@/components/Card';
-import { Button } from '@/components/Button';
+import { colors } from '@/constants/colors';
 import { fontSizes, fontWeights } from '@/constants/typography';
-
-interface DisciplineItem {
-  id: string;
-  name: string;
-  icon: string;
-  remaining: string;
-  progress: number;
-  color: string;
-}
-
-const disciplines: DisciplineItem[] = [
-  {
-    id: 'calculo-1',
-    name: 'Cálculo I',
-    icon: '∫',
-    remaining: '4 restantes',
-    progress: 0.65,
-    color: colors.disciplines.calculo,
-  },
-  {
-    id: 'algebra-linear',
-    name: 'Álgebra Linear',
-    icon: 'Σ',
-    remaining: '7 restantes',
-    progress: 0.3,
-    color: colors.disciplines.algebra,
-  },
-  {
-    id: 'fisica-1',
-    name: 'Física I',
-    icon: '⚡',
-    remaining: '3 restantes',
-    progress: 0.8,
-    color: colors.disciplines.fisica,
-  },
-  {
-    id: 'biologia',
-    name: 'Biologia',
-    icon: '🧬',
-    remaining: '9 restantes',
-    progress: 0.2,
-    color: colors.disciplines.biologia,
-  },
-];
+import { buscarMaterias, type Materia } from '@/services/materias';
+import { Ionicons } from '@expo/vector-icons';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
+import {
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 
 export default function InicioScreen() {
+  const [materias, setMaterias] = useState<Materia[]>([]);
+  const [carregando, setCarregando] = useState(true);
+
+  useFocusEffect(
+    useCallback(() => {
+      let ativo = true;
+      buscarMaterias()
+        .then((dados) => ativo && setMaterias(dados))
+        .catch(() => ativo && setMaterias([]))
+        .finally(() => ativo && setCarregando(false));
+      return () => {
+        ativo = false;
+      };
+    }, []),
+  );
+
   return (
     <View style={styles.container}>
       <Header isBrand />
@@ -110,39 +83,45 @@ export default function InicioScreen() {
         </View>
 
         <View style={styles.disciplinesGrid}>
-          {disciplines.map((item) => (
-            <Card
-              key={item.id}
-              style={styles.disciplineCard}
-              onPress={() => router.push('/(tabs)/estudo')}
-            >
-              <View style={styles.disciplineCardTop}>
-                <View
-                  style={[
-                    styles.disciplineIconCircle,
-                    { backgroundColor: `${item.color}20` },
-                  ]}
-                >
-                  <Text style={[styles.disciplineIconText, { color: item.color }]}>
-                    {item.icon}
-                  </Text>
+          {carregando && <Text style={styles.remainingBadge}>Carregando...</Text>}
+
+          {!carregando && materias.length === 0 && (
+            <Text style={styles.remainingBadge}>Nenhuma disciplina encontrada</Text>
+          )}
+
+          {materias.map((item) => {
+            const cor = item.cor ?? colors.primary;
+            const restantes = item.total - item.concluidos;
+            const progresso = item.total > 0 ? item.concluidos / item.total : 0;
+
+            return (
+              <Card
+                key={item.id}
+                style={styles.disciplineCard}
+                onPress={() => router.push('/(tabs)/estudo')}
+              >
+                <View style={styles.disciplineCardTop}>
+                  <View style={[styles.disciplineIconCircle, { backgroundColor: `${cor}20` }]}>
+                    <Text style={[styles.disciplineIconText, { color: cor }]}>
+                      {item.nome.charAt(0)}
+                    </Text>
+                  </View>
+                  <Text style={styles.remainingBadge}>{restantes} restantes</Text>
                 </View>
-                <Text style={styles.remainingBadge}>{item.remaining}</Text>
-              </View>
 
-              <Text style={styles.disciplineName}>{item.name}</Text>
+                <Text style={styles.disciplineName}>{item.nome}</Text>
 
-              {/* Barra de Progresso */}
-              <View style={styles.progressBarBackground}>
-                <View
-                  style={[
-                    styles.progressBarFill,
-                    { width: `${item.progress * 100}%`, backgroundColor: item.color },
-                  ]}
-                />
-              </View>
-            </Card>
-          ))}
+                <View style={styles.progressBarBackground}>
+                  <View
+                    style={[
+                      styles.progressBarFill,
+                      { width: `${progresso * 100}%`, backgroundColor: cor },
+                    ]}
+                  />
+                </View>
+              </Card>
+            );
+          })}
         </View>
 
         {/* Seção Continuar Estudando */}
