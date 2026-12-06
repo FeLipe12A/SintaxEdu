@@ -1,0 +1,35 @@
+import { Router, type RequestHandler } from 'express';
+import { z } from 'zod';
+import { authMiddleware } from '../../middlewares/authMiddlewares';
+import { CalculadoraService } from './calculadoraService';
+
+export const calculadoraRouter = Router();
+const service = new CalculadoraService();
+
+const entradaSchema = z.object({
+  operacao: z.enum(['derivada', 'integral', 'limite', 'algebra']),
+  expressao: z.string().trim().min(1, 'Informe a expressão').max(500),
+  variavel: z.string().default('x'),
+  ponto: z.string().optional(),
+  direcao: z.enum(['+', '-']).default('+'),
+});
+
+const resolver: RequestHandler = async (req, res) => {
+  const entrada = entradaSchema.parse(req.body);
+
+  if (entrada.operacao === 'limite' && entrada.ponto === undefined) {
+    res.status(400).json({ erro: 'Informe o ponto do limite' });
+    return;
+  }
+  
+  const resultado = await service.resolver(req.usuarioId!, entrada);
+  res.status(201).json(resultado);
+};
+
+const obter: RequestHandler = async (req, res) => {
+  const id = z.coerce.number().int().positive().parse(req.params.id);
+  res.json(await service.obterSolucao(req.usuarioId!, id));
+};
+
+calculadoraRouter.post('/resolver', authMiddleware, resolver);
+calculadoraRouter.get('/solucoes/:id', authMiddleware, obter);

@@ -2,6 +2,7 @@ import cors from 'cors';
 import express from 'express';
 import { errorHandler } from './middlewares/errorHandler';
 import { authRouter } from './modules/auth/authRoutes';
+import { calculadoraRouter } from './modules/calculadora/calculadoraRoutes';
 import { didaticoRouter } from './modules/didatico/didaticoRoutes';
 
 export const app = express();
@@ -15,5 +16,6 @@ app.get('/health', (_req, res) => {
 
 // Registrando as rotas de cada modulo.
 app.use('/auth', authRouter);
-app.use(errorHandler);
 app.use('/', didaticoRouter);
+app.use('/calculadora', calculadoraRouter);
+app.use(errorHandler);

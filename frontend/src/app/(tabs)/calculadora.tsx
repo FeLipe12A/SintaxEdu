@@ -1,17 +1,19 @@
-import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  ScrollView,
-} from 'react-native';
-import { router } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
-import { colors } from '@/constants/colors';
-import { Header } from '@/components/Header';
 import { Button } from '@/components/Button';
+import { Header } from '@/components/Header';
+import { colors } from '@/constants/colors';
 import { fontSizes, fontWeights, mathFontFamily } from '@/constants/typography';
+import { OperacaoCalculo, resolverExpressao } from '@/services/calculadora';
+import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
+import { useState } from 'react';
+import {
+  Alert,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 
 const operationTypes = ['Derivada', 'Integral', 'Limite', 'Álgebra'];
 
@@ -47,6 +49,7 @@ const keyboardData: Record<KeyboardTabKey, string[][]> = {
 export default function CalculadoraScreen() {
   const [expression, setExpression] = useState('sin(x) / x');
   const [selectedOp, setSelectedOp] = useState('Limite');
+  const [resolvendo, setResolvendo] = useState(false);
   const [activeKeyboardTab, setActiveKeyboardTab] = useState<KeyboardTabKey>(3); // 3 = lim dx ∫ Σ ∞
 
   const handleKeyPress = (key: string) => {
@@ -61,8 +64,18 @@ export default function CalculadoraScreen() {
     setExpression((prev) => (prev.length > 0 ? prev.slice(0, -1) : ''));
   };
 
-  const handleShowSolution = () => {
-    router.push('/solucao');
+  const handleShowSolution = async () => {
+    setResolvendo(true);
+    try {
+      const operacao = selectedOp.toLowerCase() === 'álgebra' ? 'algebra' 
+      : (selectedOp.toLowerCase() as OperacaoCalculo);
+      const solucao = await resolverExpressao({ operacao, expressao: expression, ponto: operacao === 'limite' ? '0' : undefined });
+      router.push({ pathname: '/solucao', params: { id: String(solucao.id) } });
+    } catch (erro) {
+      Alert.alert('Erro', erro instanceof Error ? erro.message : 'Falha ao resolver a expressão');
+    } finally {
+      setResolvendo(false);
+    }
   };
 
   const currentKeys = keyboardData[activeKeyboardTab];
@@ -154,6 +167,7 @@ export default function CalculadoraScreen() {
           variant="primary"
           size="lg"
           onPress={handleShowSolution}
+          loading={resolvendo}
           style={styles.solveButton}
         />
       </ScrollView>
