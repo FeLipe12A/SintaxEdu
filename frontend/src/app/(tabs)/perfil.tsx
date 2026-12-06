@@ -2,7 +2,7 @@ import { Button } from '@/components/Button';
 import { colors } from '@/constants/colors';
 import { fontSizes, fontWeights } from '@/constants/typography';
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
+import { Href, router } from 'expo-router';
 import {
   ScrollView,
   StyleSheet,
@@ -38,7 +38,7 @@ export default function PerfilScreen() {
       id: 'resolucoes',
       title: 'Histórico de Resoluções',
       icon: 'calculator-outline',
-      onPress: () => router.push('/(tabs)/calculadora'),
+      onPress: () => router.push('/historico-resolucoes' as Href),
     },
     {
       id: 'salvos',

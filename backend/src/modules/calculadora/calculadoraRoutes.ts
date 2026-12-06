@@ -31,5 +31,19 @@ const obter: RequestHandler = async (req, res) => {
   res.json(await service.obterSolucao(req.usuarioId!, id));
 };
 
+const listar: RequestHandler = async (req, res) => {
+  const somenteSalvas =
+    z.enum(['true', 'false']).default('false').parse(req.query.somenteSalvas) === 'true';
+  res.json(await service.listarSolucoes(req.usuarioId!, somenteSalvas));
+};
+
+const atualizarSalva: RequestHandler = async (req, res) => {
+  const id = z.coerce.number().int().positive().parse(req.params.id);
+  const { salva } = z.object({ salva: z.boolean() }).parse(req.body);
+  res.json(await service.definirSalva(req.usuarioId!, id, salva));
+};
+
 calculadoraRouter.post('/resolver', authMiddleware, resolver);
 calculadoraRouter.get('/solucoes/:id', authMiddleware, obter);
+calculadoraRouter.get('/solucoes', authMiddleware, listar);
+calculadoraRouter.patch('/solucoes/:id', authMiddleware, atualizarSalva);

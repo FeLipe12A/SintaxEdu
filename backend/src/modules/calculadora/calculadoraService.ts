@@ -67,4 +67,30 @@ export class CalculadoraService {
     if (!rows[0]) throw new HttpError(404, 'Solução não encontrada');
     return rows[0];
   }
+
+  async listarSolucoes(usuarioId: number, somenteSalvas: boolean) {
+    const { rows } = await pool.query(
+      `SELECT id, operacao, expressao,
+              resultado->>'resultadoTexto' AS resultado_texto,
+              salva, criado_em
+      FROM solucoes_matematicas
+      WHERE usuario_id = $1 AND ($2 = false OR salva = true)
+      ORDER BY criado_em DESC
+      LIMIT 50`,
+      [usuarioId, somenteSalvas],
+    );
+    return rows;
+  }
+
+  async definirSalva(usuarioId: number, id: number, salva: boolean) {
+    const { rows } = await pool.query(
+      `UPDATE solucoes_matematicas
+      SET salva = $3
+      WHERE id = $1 AND usuario_id = $2
+      RETURNING id, salva`,
+      [id, usuarioId, salva],
+    );
+    if (!rows[0]) throw new HttpError(404, 'Solução não encontrada');
+    return rows[0];
+  }
 }

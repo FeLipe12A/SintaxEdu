@@ -1,8 +1,7 @@
-import React from 'react';
+import { colors } from '@/constants/colors';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { colors } from '@/constants/colors';
 
 export default function RootLayout() {
   return (
@@ -22,6 +21,7 @@ export default function RootLayout() {
         <Stack.Screen name="solucao" options={{ headerShown: false }} />
         <Stack.Screen name="sobre" options={{ headerShown: false }} />
         <Stack.Screen name="topico/[id]" options={{ headerShown: false }} />
+        <Stack.Screen name="historico-resolucoes" options={{ headerShown: false }} />
       </Stack>
     </SafeAreaProvider>
   );

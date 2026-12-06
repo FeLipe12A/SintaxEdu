@@ -8,7 +8,7 @@ export class ApiError extends Error {
 
 export async function requisitar<T>(
   caminho: string,
-  opcoes: { metodo?: 'GET' | 'POST'; corpo?: unknown; token?: string | null } = {},
+  opcoes: { metodo?: 'GET' | 'POST' | 'PATCH'; corpo?: unknown; token?: string | null } = {},
 ): Promise<T> {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   if (opcoes.token) headers.Authorization = `Bearer ${opcoes.token}`;
