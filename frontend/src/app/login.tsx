@@ -2,10 +2,13 @@ import { Button } from '@/components/Button';
 import { Logo } from '@/components/Logo';
 import { colors } from '@/constants/colors';
 import { fontSizes, fontWeights } from '@/constants/typography';
+import { requisitar } from '@/services/api';
+import { salvarToken } from '@/services/sessao';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import {
+  Alert,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -21,11 +24,28 @@ export default function LoginScreen() {
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [carregando, setCarregando] = useState(false);
   const insets = useSafeAreaInsets();
 
-  const handleLogin = () => {
-    // Navega para o painel principal (tabs)
-    router.replace('/(tabs)');
+  const handleLogin = async () => {
+    setCarregando(true);
+    try {
+      const { token } = await requisitar<{ token: string }>('/auth/login', {
+        metodo: 'POST',
+        corpo: { email, senha },
+      });
+      await salvarToken(token);
+      router.replace('/(tabs)');
+    } catch (erro) {
+      // Erros da API têm a propriedade "status"; falhas de rede são Error comuns
+      const mensagem =
+        erro instanceof Error && 'status' in erro
+          ? erro.message
+          : 'Não foi possível conectar ao servidor';
+      Alert.alert('Erro ao entrar', mensagem);
+    } finally {
+      setCarregando(false);
+    }
   };
 
   return (
@@ -117,6 +137,7 @@ export default function LoginScreen() {
               variant="primary"
               size="lg"
               onPress={handleLogin}
+              loading={carregando}
               style={styles.loginButton}
             />
           </View>

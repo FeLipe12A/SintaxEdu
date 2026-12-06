@@ -2,10 +2,13 @@ import { Button } from '@/components/Button';
 import { Header } from '@/components/Header';
 import { colors } from '@/constants/colors';
 import { fontSizes, fontWeights } from '@/constants/typography';
+import { ApiError, requisitar } from '@/services/api';
+import { salvarToken } from '@/services/sessao';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import {
+  Alert,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -24,10 +27,24 @@ export default function CadastroScreen() {
   const [confirmarSenha, setConfirmarSenha] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [carregando, setCarregando] = useState(false);
   const insets = useSafeAreaInsets();
 
-  const handleCadastrar = () => {
-    router.replace('/(tabs)');
+  const handleCadastrar = async () => {
+    setCarregando(true);
+    try {
+      const { token } = await requisitar<{ token: string }>('/auth/cadastro', {
+        metodo: 'POST',
+        corpo: { nome, email, senha },
+      });
+      await salvarToken(token);
+      router.replace('/(tabs)');
+    } catch (erro) {
+      const mensagem = erro instanceof ApiError ? erro.message : 'Não foi possível conectar';
+      Alert.alert('Erro ao criar conta', mensagem);
+    } finally {
+      setCarregando(false);
+    }
   };
 
   return (
@@ -161,6 +178,7 @@ export default function CadastroScreen() {
               variant="cyan"
               size="lg"
               onPress={handleCadastrar}
+              loading={carregando}
               style={styles.registerButton}
             />
           </View>
