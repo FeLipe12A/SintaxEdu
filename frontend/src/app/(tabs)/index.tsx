@@ -155,7 +155,7 @@ export default function InicioScreen() {
             variant="primary"
             size="md"
             icon={<Ionicons name="play" size={16} color="#FFFFFF" />}
-            onPress={() => router.push('/(tabs)/estudo')}
+            onPress={() => router.push('/topico/1')}
             style={styles.continueButton}
           />
         </Card>

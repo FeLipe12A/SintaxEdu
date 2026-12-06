@@ -1,25 +1,73 @@
-import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-} from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { colors } from '@/constants/colors';
-import { Header } from '@/components/Header';
 import { Badge } from '@/components/Badge';
 import { Button } from '@/components/Button';
+import { Header } from '@/components/Header';
+import { colors } from '@/constants/colors';
 import { fontSizes, fontWeights, mathFontFamily } from '@/constants/typography';
+import { buscarTopico, marcarConcluido, type Topico } from '@/services/topicos';
+import { Ionicons } from '@expo/vector-icons';
+import { useLocalSearchParams } from 'expo-router';
+import { useEffect, useState } from 'react';
+import {
+  ActivityIndicator, Alert,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 
 export default function TopicoScreen() {
-  const [concluido, setConcluido] = useState(false);
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const [topico, setTopico] = useState<Topico | null>(null);
+  const [carregando, setCarregando] = useState(true);
+  const [salvando, setSalvando] = useState(false);
   const [isBookmarked, setIsBookmarked] = useState(false);
+
+  useEffect(() => {
+    let ativo = true;
+    buscarTopico(Number(id))
+      .then((dados) => ativo && setTopico(dados))
+      .catch(() => ativo && Alert.alert('Erro', 'Não foi possível carregar o tópico'))
+      .finally(() => ativo && setCarregando(false));
+    return () => {
+      ativo = false;
+    };
+  }, [id]);
+
+  const handleConcluir = async () => {
+    if (!topico) return;
+    setSalvando(true);
+    try {
+      const novo = !topico.concluido;
+      await marcarConcluido(topico.id, novo);
+      setTopico({ ...topico, concluido: novo });
+    } catch {
+      Alert.alert('Erro', 'Não foi possível salvar o progresso');
+    } finally {
+      setSalvando(false);
+    }
+  };
+
+  if (carregando) {
+    return (
+      <View style={[styles.container, { justifyContent: 'center' }]}>
+        <ActivityIndicator color={colors.primary} />
+      </View>
+    );
+  }
+
+  if (!topico) {
+    return (
+      <View style={styles.container}>
+        <Header title="Tópico" showBack />
+        <Text style={styles.paragraph}>Tópico não encontrado.</Text>
+      </View>
+    );
+  }
 
   return (
     <View style={styles.container}>
       <Header
-        title="Regra da Cadeia"
+        title={topico.titulo}
         showBack
         rightIcon="bookmark"
         isBookmarked={isBookmarked}
@@ -33,38 +81,35 @@ export default function TopicoScreen() {
       >
         {/* Metadados / Badges */}
         <View style={styles.badgesRow}>
-          <Badge label="Médio" variant="warning" />
+          <Badge label={topico.nivel || "Médio"} variant="warning" />
           <View style={styles.readingTimeRow}>
             <Ionicons name="time-outline" size={14} color={colors.textSecondary} />
-            <Text style={styles.readingTimeText}>8 min de leitura</Text>
+            <Text style={styles.readingTimeText}>{topico.tempo_leitura_min} min de leitura</Text>
           </View>
         </View>
 
         {/* Título Principal */}
-        <Text style={styles.topicTitle}>Regra da Cadeia</Text>
+        <Text style={styles.topicTitle}>{topico.titulo}</Text>
 
         {/* Contextualização Teórica */}
         <Text style={styles.paragraph}>
-          A regra da cadeia é uma das ferramentas mais importantes do cálculo
-          diferencial. Ela permite derivar funções compostas — funções que estão
-          “dentro” de outras funções.
+          {topico.conteudo.contextualizacao}
         </Text>
 
         {/* Definição Formal */}
         <Text style={styles.sectionHeading}>Definição formal</Text>
         <Text style={styles.paragraph}>
-          Se y = f(g(x)), então a derivada de y em relação a x é o produto das
-          derivadas externa e interna.
+          {topico.conteudo.definicaoFormal}
         </Text>
 
         {/* Card do Teorema */}
         <View style={styles.theoremBox}>
           <Text style={styles.theoremLabel}>TEOREMA</Text>
           <Text style={styles.theoremFormula}>
-            {"dy/dx = f'(g(x)) · g'(x)"}
+            {topico.conteudo.teorema.formula}
           </Text>
           <Text style={styles.theoremSubFormula}>
-            {"(f ∘ g)'(x) = f'(g(x)) · g'(x)"}
+            {topico.conteudo.teorema.formulaComposta}
           </Text>
         </View>
 
@@ -72,40 +117,20 @@ export default function TopicoScreen() {
         <Text style={styles.sectionHeading}>Passos para aplicar</Text>
 
         <View style={styles.stepsList}>
-          <View style={styles.stepItem}>
-            <View style={styles.stepNumberBadge}>
-              <Text style={styles.stepNumberText}>1</Text>
+          {topico.conteudo.passos.map((passo, index) => (
+            <View key={index} style={styles.stepItem}>
+              <View style={styles.stepNumberBadge}>
+                <Text style={styles.stepNumberText}>{index + 1}</Text>
+              </View>
+              <Text style={styles.stepItemText}>{passo}</Text>
             </View>
-            <Text style={styles.stepItemText}>
-              Identifique a função externa e a função interna.
-            </Text>
-          </View>
-
-          <View style={styles.stepItem}>
-            <View style={styles.stepNumberBadge}>
-              <Text style={styles.stepNumberText}>2</Text>
-            </View>
-            <Text style={styles.stepItemText}>
-              Derive a função externa mantendo a interna intacta.
-            </Text>
-          </View>
-
-          <View style={styles.stepItem}>
-            <View style={styles.stepNumberBadge}>
-              <Text style={styles.stepNumberText}>3</Text>
-            </View>
-            <Text style={styles.stepItemText}>
-              Multiplique pela derivada da função interna.
-            </Text>
-          </View>
+          ))}
         </View>
 
         {/* Exemplo Resolvido */}
         <View style={styles.exampleCard}>
           <Text style={styles.exampleText}>
-            Por exemplo, para y = sin(x²), temos a derivada externa cos(x²)
-            multiplicada pela derivada interna 2x, resultando em{' '}
-            <Text style={styles.mathHighlight}>2x · cos(x²)</Text>.
+            {topico.conteudo.exemplo}
           </Text>
         </View>
       </ScrollView>
@@ -113,17 +138,18 @@ export default function TopicoScreen() {
       {/* Botão de Conclusão na Base */}
       <View style={styles.bottomBar}>
         <Button
-          title={concluido ? 'Concluído' : 'Marcar como Concluído'}
-          variant={concluido ? 'dark' : 'primary'}
+          title={topico.concluido ? 'Concluído' : 'Marcar como Concluído'}
+          variant={topico.concluido ? 'dark' : 'primary'}
           size="lg"
+          loading={salvando}
           icon={
             <Ionicons
-              name={concluido ? 'checkmark-circle' : 'checkmark'}
+              name={topico.concluido ? 'checkmark-circle' : 'checkmark'}
               size={18}
-              color={concluido ? colors.accentGreen : '#FFFFFF'}
+              color={topico.concluido ? colors.accentGreen : '#FFFFFF'}
             />
           }
-          onPress={() => setConcluido(!concluido)}
+          onPress={handleConcluir}
         />
       </View>
     </View>
