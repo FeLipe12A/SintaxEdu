@@ -3,13 +3,19 @@ import { lerToken } from './sessao';
 
 export type OperacaoCalculo = 'derivada' | 'integral' | 'limite' | 'algebra';
 
+export interface PassoCalculo {
+  titulo: string;
+  expressao: string;
+  explicacao: string;
+}
+
 export interface SolucaoCalculo {
   id: number;
   criadoEm: string;
   expressaoLatex: string;
   resultadoTexto: string;
   resultadoLatex: string;
-  passos: string[];
+  passos: PassoCalculo[];
 }
 
 export interface SolucaoDetalhe {
@@ -22,7 +28,7 @@ export interface SolucaoDetalhe {
     expressaoLatex: string;
     resultadoTexto: string;
     resultadoLatex: string;
-    passos: string[];
+    passos: PassoCalculo[];
   };
 }
 

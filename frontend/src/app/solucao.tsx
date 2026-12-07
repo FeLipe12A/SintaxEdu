@@ -136,7 +136,11 @@ export default function SolucaoScreen() {
                 </View>
 
                 <Card style={styles.stepCard}>
-                  <Text style={styles.explanationText}>{formatar(passo)}</Text>
+                  <Text style={styles.stepTitle}>{passo.titulo}</Text>
+                  <View style={styles.formulaBox}>
+                    <Text style={styles.formulaText}>{formatar(passo.expressao)}</Text>
+                  </View>
+                  <Text style={styles.explanationText}>{passo.explicacao}</Text>
                 </Card>
               </View>
             ))
@@ -238,6 +242,12 @@ const styles = StyleSheet.create({
   },
   timelineList: {
     gap: 16,
+  },
+  stepTitle: {
+    fontSize: fontSizes.sm,
+    fontWeight: fontWeights.semibold,
+    color: colors.textPrimary,
+    marginBottom: 10,
   },
   stepRow: {
     flexDirection: 'row',
