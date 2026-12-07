@@ -9,12 +9,18 @@ export interface EntradaCalculo {
   direcao: '+' | '-';
 }
 
+export interface PassoCalculo {
+  titulo: string;
+  expressao: string;
+  explicacao: string;
+}
+
 interface RespostaCalc {
   detail?: string;
   expressaoLatex?: string;
   resultadoTexto?: string;
   resultadoLatex?: string;
-  passos?: string[];
+  passos?: PassoCalculo[];
 }
 
 export class CalculadoraService {
