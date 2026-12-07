@@ -1,9 +1,11 @@
 import { Button } from '@/components/Button';
 import { colors } from '@/constants/colors';
 import { fontSizes, fontWeights } from '@/constants/typography';
+import { removerToken } from '@/services/sessao';
 import { Ionicons } from '@expo/vector-icons';
 import { Href, router } from 'expo-router';
 import {
+  Alert,
   ScrollView,
   StyleSheet,
   Text,
@@ -47,6 +49,18 @@ export default function PerfilScreen() {
       onPress: () => { },
     },
   ];
+
+  const handleSair = async () => {
+    await removerToken();
+    router.replace('/login');
+  };
+
+  const confirmarSaida = () => {
+    Alert.alert('Sair da conta', 'Deseja realmente sair?', [
+      { text: 'Cancelar', style: 'cancel' },
+      { text: 'Sair', style: 'destructive', onPress: handleSair },
+    ]);
+  };
 
   return (
     <View style={styles.container}>
@@ -121,7 +135,7 @@ export default function PerfilScreen() {
           title="Sair da conta"
           variant="danger"
           size="md"
-          onPress={() => router.replace('/login')}
+          onPress={confirmarSaida}
           style={styles.logoutButton}
         />
       </ScrollView>

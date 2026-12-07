@@ -2,7 +2,7 @@ import { Button } from '@/components/Button';
 import { Header } from '@/components/Header';
 import { colors } from '@/constants/colors';
 import { fontSizes, fontWeights } from '@/constants/typography';
-import { ApiError, requisitar } from '@/services/api';
+import { requisitar } from '@/services/api';
 import { salvarToken } from '@/services/sessao';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
@@ -31,6 +31,11 @@ export default function CadastroScreen() {
   const insets = useSafeAreaInsets();
 
   const handleCadastrar = async () => {
+    if (senha !== confirmarSenha) {
+      Alert.alert('Senhas diferentes', 'A confirmação não confere com a senha.');
+      return;
+    }
+
     setCarregando(true);
     try {
       const { token } = await requisitar<{ token: string }>('/auth/cadastro', {
@@ -40,8 +45,11 @@ export default function CadastroScreen() {
       await salvarToken(token);
       router.replace('/(tabs)');
     } catch (erro) {
-      const mensagem = erro instanceof ApiError ? erro.message : 'Não foi possível conectar';
-      Alert.alert('Erro ao criar conta', mensagem);
+      const mensagem =
+        erro instanceof Error && 'status' in erro
+          ? erro.message
+          : 'Não foi possível conectar ao servidor';
+      Alert.alert('Erro ao cadastrar', mensagem);
     } finally {
       setCarregando(false);
     }

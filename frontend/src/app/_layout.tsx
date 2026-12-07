@@ -1,9 +1,16 @@
 import { colors } from '@/constants/colors';
-import { Stack } from 'expo-router';
+import { definirAoSessaoExpirada } from '@/services/api';
+import { router, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 export default function RootLayout() {
+  useEffect(() => {
+    definirAoSessaoExpirada(() => router.replace('/login'));
+    return () => definirAoSessaoExpirada(null);
+  }, []);
+
   return (
     <SafeAreaProvider>
       <StatusBar style="light" />
