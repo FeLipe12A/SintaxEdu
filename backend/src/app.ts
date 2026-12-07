@@ -4,6 +4,7 @@ import { errorHandler } from './middlewares/errorHandler';
 import { authRouter } from './modules/auth/authRoutes';
 import { calculadoraRouter } from './modules/calculadora/calculadoraRoutes';
 import { didaticoRouter } from './modules/didatico/didaticoRoutes';
+import { estudoRouter } from './modules/estudo/estudoRoutes';
 
 export const app = express();
 
@@ -18,4 +19,5 @@ app.get('/health', (_req, res) => {
 app.use('/auth', authRouter);
 app.use('/', didaticoRouter);
 app.use('/calculadora', calculadoraRouter);
+app.use('/estudo', estudoRouter);
 app.use(errorHandler);
