@@ -2,9 +2,11 @@ import { Router, type RequestHandler } from 'express';
 import { z } from 'zod';
 import { pool } from '../../db';
 import { authMiddleware } from '../../middlewares/authMiddlewares';
+import { EstudoService } from './estudoService';
 import { gerarSintese } from './iaService';
 
 export const estudoRouter = Router();
+const service = new EstudoService();
 
 const entradaSchema = z.object({
   modo: z.enum(['rapido', 'aprofundado']),
@@ -37,4 +39,15 @@ const gerar: RequestHandler = async (req, res) => {
   res.status(201).json({ id: rows[0]!.id, criadoEm: rows[0]!.criado_em, ...sintese });
 };
 
+const listar: RequestHandler = async (req, res) => {
+  res.json(await service.listarSinteses(req.usuarioId!));
+};
+
+const obter: RequestHandler = async (req, res) => {
+  const id = z.coerce.number().int().positive().parse(req.params.id);
+  res.json(await service.obterSintese(req.usuarioId!, id));
+};
+
 estudoRouter.post('/sintese', authMiddleware, gerar);
+estudoRouter.get('/sinteses', authMiddleware, listar);
+estudoRouter.get('/sinteses/:id', authMiddleware, obter);
