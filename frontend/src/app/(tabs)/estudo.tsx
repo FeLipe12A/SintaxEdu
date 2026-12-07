@@ -1,31 +1,102 @@
-import React, { useState } from 'react';
+import { Button } from '@/components/Button';
+import { Card } from '@/components/Card';
+import { Header } from '@/components/Header';
+import { colors } from '@/constants/colors';
+import { fontSizes, fontWeights } from '@/constants/typography';
+import { gerarSinteseIA, type ModoEstudo, type SinteseResposta } from '@/services/estudo';
+import { buscarMaterias, type Materia } from '@/services/materias';
+import { Ionicons } from '@expo/vector-icons';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 import {
-  View,
+  Alert,
   ScrollView,
   StyleSheet,
+  Text,
   TextInput,
   TouchableOpacity,
-  Text,
+  View
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { colors } from '@/constants/colors';
-import { Header } from '@/components/Header';
-import { Card } from '@/components/Card';
-import { Button } from '@/components/Button';
-import { fontSizes, fontWeights } from '@/constants/typography';
 
-const subjects = ['Cálculo', 'Física', 'Química', 'Biologia', 'História'];
+const MIN_CARACTERES = 3;
 
 export default function EstudoScreen() {
-  const [mode, setMode] = useState<'rapido' | 'aprofundado'>('rapido');
-  const [selectedSubject, setSelectedSubject] = useState('Física');
-  const [inputText, setInputText] = useState('Primeira Lei da Termodinâmica');
-  const [copied, setCopied] = useState(false);
+  const [materias, setMaterias] = useState<Materia[]>([]);
+  const [materiaId, setMateriaId] = useState<number | null>(null);
+  const [modo, setModo] = useState<ModoEstudo>('rapido');
+  const [inputText, setInputText] = useState('');
+  const [gerando, setGerando] = useState(false);
+  const [sintese, setSintese] = useState<SinteseResposta | null>(null);
+  const [copiado, setCopiado] = useState(false);
 
-  const handleCopy = () => {
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+  useFocusEffect(
+    useCallback(() => {
+      let ativo = true;
+      buscarMaterias()
+        .then((dados) => {
+          if (ativo) setMaterias(dados);
+        })
+        .catch(() => {});
+      return () => {
+        ativo = false;
+      };
+    }, []),
+  );
+
+  // Ao mudar qualquer entrada, a síntese anterior deixa de corresponder à tela
+  const trocarModo = (novo: ModoEstudo) => {
+    setModo(novo);
+    setSintese(null);
   };
+
+  const trocarMateria = (id: number) => {
+    setMateriaId(id);
+    setSintese(null);
+  };
+
+  const trocarTexto = (texto: string) => {
+    setInputText(texto);
+    setSintese(null);
+  };
+
+  const handleGerar = async () => {
+    const texto = inputText.trim();
+    if (texto.length < MIN_CARACTERES) {
+      Alert.alert('Texto muito curto', `Digite pelo menos ${MIN_CARACTERES} caracteres.`);
+      return;
+    }
+
+    setGerando(true);
+    setSintese(null);
+    try {
+      const resultado = await gerarSinteseIA({
+        modo,
+        entrada: texto,
+        ...(materiaId !== null ? { materiaId } : {}),
+      });
+      setSintese(resultado);
+    } catch (erro) {
+      const mensagem =
+        erro instanceof Error && 'status' in erro
+          ? erro.message
+          : 'Não foi possível conectar ao servidor';
+      Alert.alert('Erro ao gerar síntese', mensagem);
+    } finally {
+      setGerando(false);
+    }
+  };
+
+  const textoCopia = sintese
+    ? [
+        sintese.titulo,
+        '',
+        ...sintese.resumo_executivo.map((item) => `• ${item}`),
+        '',
+        `Conceitos-chave: ${sintese.conceitos_chave.join(', ')}`,
+        '',
+        `Exemplo: ${sintese.exemplo_pratico}`,
+      ].join('\n')
+    : '';
 
   return (
     <View style={styles.container}>
@@ -35,47 +106,33 @@ export default function EstudoScreen() {
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
       >
-        {/* Alternador de Modo: Resumo Rápido vs Pesquisa Aprofundada */}
+        {/* Alternador de Modo */}
         <View style={styles.modeToggleContainer}>
-          <TouchableOpacity
-            style={[
-              styles.modeButton,
-              mode === 'rapido' && styles.modeButtonActive,
-            ]}
-            onPress={() => setMode('rapido')}
-            activeOpacity={0.8}
-          >
-            <Text
-              style={[
-                styles.modeButtonText,
-                mode === 'rapido' && styles.modeButtonTextActive,
-              ]}
-            >
-              Resumo Rápido
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[
-              styles.modeButton,
-              mode === 'aprofundado' && styles.modeButtonActive,
-            ]}
-            onPress={() => setMode('aprofundado')}
-            activeOpacity={0.8}
-          >
-            <Text
-              style={[
-                styles.modeButtonText,
-                mode === 'aprofundado' && styles.modeButtonTextActive,
-              ]}
-            >
-              Pesquisa Aprofundada
-            </Text>
-          </TouchableOpacity>
+          {(
+            [
+              { valor: 'rapido', rotulo: 'Resumo Rápido' },
+              { valor: 'aprofundado', rotulo: 'Pesquisa Aprofundada' },
+            ] as const
+          ).map((opcao) => {
+            const ativo = modo === opcao.valor;
+            return (
+              <TouchableOpacity
+                key={opcao.valor}
+                style={[styles.modeButton, ativo && styles.modeButtonActive]}
+                onPress={() => trocarModo(opcao.valor)}
+                activeOpacity={0.8}
+              >
+                <Text style={[styles.modeButtonText, ativo && styles.modeButtonTextActive]}>
+                  {opcao.rotulo}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
         </View>
 
-        {/* Campo de Entrada de Texto / Dúvidas */}
+        {/* Campo de entrada */}
         <View style={styles.inputCard}>
           <TextInput
             style={styles.textInput}
@@ -83,115 +140,108 @@ export default function EstudoScreen() {
             placeholder="Cole anotações ou digite um conceito (ex: Primeira Lei da Termodinâmica)..."
             placeholderTextColor={colors.textMuted}
             value={inputText}
-            onChangeText={setInputText}
+            onChangeText={trocarTexto}
+            maxLength={5000}
           />
         </View>
 
-        {/* Filtros de Tags de Disciplinas */}
+        {/* Filtro de matérias vindo da API */}
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
           style={styles.tagsScroll}
           contentContainerStyle={styles.tagsContainer}
         >
-          {subjects.map((sub) => {
-            const isSelected = selectedSubject === sub;
+          {materias.map((materia) => {
+            const ativo = materiaId === materia.id;
             return (
               <TouchableOpacity
-                key={sub}
-                style={[
-                  styles.subjectTag,
-                  isSelected && styles.subjectTagSelected,
-                ]}
-                onPress={() => setSelectedSubject(sub)}
+                key={materia.id}
+                style={[styles.subjectTag, ativo && styles.subjectTagSelected]}
+                onPress={() => trocarMateria(materia.id)}
                 activeOpacity={0.7}
               >
-                <Text
-                  style={[
-                    styles.subjectTagText,
-                    isSelected && styles.subjectTagTextSelected,
-                  ]}
-                >
-                  {sub}
+                <Text style={[styles.subjectTagText, ativo && styles.subjectTagTextSelected]}>
+                  {materia.nome}
                 </Text>
               </TouchableOpacity>
             );
           })}
         </ScrollView>
 
-        {/* Botão de Ação: Gerar Síntese Didática */}
+        {/* Botão de geração */}
         <Button
           title="Gerar Síntese Didática"
           variant="purple"
           size="lg"
+          loading={gerando}
           icon={<Ionicons name="sparkles" size={18} color={colors.backgroundDark} />}
-          onPress={() => {}}
+          onPress={handleGerar}
           style={styles.generateButton}
         />
 
-        {/* Card Estruturado de Resumo Executivo */}
-        <Card style={styles.resultCard}>
-          <Text style={styles.execSummaryTag}>RESUMO EXECUTIVO</Text>
+        {gerando && (
+          <Text style={styles.statusText}>Gerando síntese, isso pode levar alguns segundos…</Text>
+        )}
 
-          <View style={styles.bulletList}>
-            <View style={styles.bulletItem}>
-              <View style={styles.bulletDot} />
-              <Text style={styles.bulletText}>
-                A energia interna de um sistema isolado permanece constante — a
-                energia não é criada nem destruída.
-              </Text>
+        {/* Resultado */}
+        {sintese && (
+          <Card style={styles.resultCard}>
+            <Text style={styles.execSummaryTag}>RESUMO EXECUTIVO</Text>
+            <Text style={styles.tituloSintese}>{sintese.titulo}</Text>
+
+            <View style={styles.bulletList}>
+              {sintese.resumo_executivo.map((item, index) => (
+                <View key={index} style={styles.bulletItem}>
+                  <View style={styles.bulletDot} />
+                  <Text style={styles.bulletText}>{item}</Text>
+                </View>
+              ))}
             </View>
 
-            <View style={styles.bulletItem}>
-              <View style={styles.bulletDot} />
-              <Text style={styles.bulletText}>
-                A variação de energia interna (ΔU) equivale ao calor recebido (Q)
-                menos o trabalho realizado (W).
-              </Text>
+            <Text style={styles.subtitulo}>CONCEITOS-CHAVE</Text>
+            <View style={styles.chipsRow}>
+              {sintese.conceitos_chave.map((conceito, index) => (
+                <View key={index} style={styles.chip}>
+                  <Text style={styles.chipText}>{conceito}</Text>
+                </View>
+              ))}
             </View>
 
-            <View style={styles.bulletItem}>
-              <View style={styles.bulletDot} />
-              <Text style={styles.bulletText}>
-                É a aplicação da conservação de energia aos processos
-                termodinâmicos fundamentais.
-              </Text>
+            <Text style={styles.subtitulo}>EXEMPLO PRÁTICO</Text>
+            <View style={styles.exemploBox}>
+              <Text style={styles.exemploText}>{sintese.exemplo_pratico}</Text>
             </View>
-          </View>
 
-          {/* Botão de Copiar Resumo */}
-          <Button
-            title={copied ? 'Copiado!' : 'Copiar Resumo'}
-            variant="dark"
-            size="md"
-            icon={
-              <Ionicons
-                name={copied ? 'checkmark' : 'copy-outline'}
-                size={16}
-                color={copied ? colors.accentGreen : colors.textPrimary}
-              />
-            }
-            onPress={handleCopy}
-            style={styles.copyButton}
-          />
-        </Card>
+            <Button
+              title={copiado ? 'Copiado!' : 'Copiar Resumo'}
+              variant="dark"
+              size="md"
+              icon={
+                <Ionicons
+                  name={copiado ? 'checkmark' : 'copy-outline'}
+                  size={16}
+                  color={copiado ? colors.accentGreen : colors.textPrimary}
+                />
+              }
+              onPress={() => {
+                // Cópia real depende do expo-clipboard; por ora apenas mostra o texto
+                setCopiado(true);
+                setTimeout(() => setCopiado(false), 2000);
+              }}
+              style={styles.copyButton}
+            />
+          </Card>
+        )}
       </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  scroll: {
-    flex: 1,
-  },
-  scrollContent: {
-    paddingHorizontal: 20,
-    paddingBottom: 28,
-  },
+  container: { flex: 1, backgroundColor: colors.background },
+  scroll: { flex: 1 },
+  scrollContent: { paddingHorizontal: 20, paddingBottom: 28 },
   modeToggleContainer: {
     flexDirection: 'row',
     backgroundColor: colors.backgroundCard,
@@ -201,24 +251,14 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     marginBottom: 16,
   },
-  modeButton: {
-    flex: 1,
-    paddingVertical: 10,
-    alignItems: 'center',
-    borderRadius: 10,
-  },
-  modeButtonActive: {
-    backgroundColor: colors.primary,
-  },
+  modeButton: { flex: 1, paddingVertical: 10, alignItems: 'center', borderRadius: 10 },
+  modeButtonActive: { backgroundColor: colors.primary },
   modeButtonText: {
     fontSize: fontSizes.sm,
     fontWeight: fontWeights.semibold,
     color: colors.textSecondary,
   },
-  modeButtonTextActive: {
-    color: colors.backgroundDark,
-    fontWeight: fontWeights.bold,
-  },
+  modeButtonTextActive: { color: colors.backgroundDark, fontWeight: fontWeights.bold },
   inputCard: {
     backgroundColor: colors.backgroundCard,
     borderRadius: 16,
@@ -234,13 +274,8 @@ const styles = StyleSheet.create({
     lineHeight: 22,
     textAlignVertical: 'top',
   },
-  tagsScroll: {
-    marginBottom: 20,
-  },
-  tagsContainer: {
-    flexDirection: 'row',
-    gap: 8,
-  },
+  tagsScroll: { marginBottom: 20 },
+  tagsContainer: { flexDirection: 'row', gap: 8 },
   subjectTag: {
     paddingHorizontal: 16,
     paddingVertical: 8,
@@ -249,40 +284,36 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  subjectTagSelected: {
-    backgroundColor: colors.primaryMuted,
-    borderColor: colors.primary,
-  },
+  subjectTagSelected: { backgroundColor: colors.primaryMuted, borderColor: colors.primary },
   subjectTagText: {
     fontSize: fontSizes.sm,
     color: colors.textSecondary,
     fontWeight: fontWeights.medium,
   },
-  subjectTagTextSelected: {
-    color: colors.primary,
-    fontWeight: fontWeights.semibold,
+  subjectTagTextSelected: { color: colors.primary, fontWeight: fontWeights.semibold },
+  generateButton: { marginBottom: 12 },
+  statusText: {
+    fontSize: fontSizes.xs,
+    color: colors.textSecondary,
+    textAlign: 'center',
+    marginBottom: 16,
   },
-  generateButton: {
-    marginBottom: 20,
-  },
-  resultCard: {
-    padding: 18,
-  },
+  resultCard: { padding: 18, marginTop: 8 },
   execSummaryTag: {
     color: colors.primary,
     fontSize: 12,
     fontWeight: '700',
     letterSpacing: 0.8,
+    marginBottom: 8,
+  },
+  tituloSintese: {
+    color: colors.textPrimary,
+    fontSize: fontSizes.lg,
+    fontWeight: fontWeights.bold,
     marginBottom: 14,
   },
-  bulletList: {
-    gap: 12,
-    marginBottom: 16,
-  },
-  bulletItem: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-  },
+  bulletList: { gap: 12, marginBottom: 16 },
+  bulletItem: { flexDirection: 'row', alignItems: 'flex-start' },
   bulletDot: {
     width: 6,
     height: 6,
@@ -297,7 +328,36 @@ const styles = StyleSheet.create({
     fontSize: fontSizes.sm,
     lineHeight: 20,
   },
-  copyButton: {
+  subtitulo: {
+    color: colors.textMuted,
+    fontSize: fontSizes.xs,
+    fontWeight: fontWeights.semibold,
+    letterSpacing: 0.8,
+    marginBottom: 8,
     marginTop: 4,
   },
+  chipsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 16 },
+  chip: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 8,
+    backgroundColor: colors.backgroundDark,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  chipText: { color: colors.primary, fontSize: fontSizes.xs, fontWeight: fontWeights.medium },
+  exemploBox: {
+    backgroundColor: colors.backgroundDark,
+    borderRadius: 10,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: colors.border,
+    marginBottom: 16,
+  },
+  exemploText: {
+    color: colors.textSecondary,
+    fontSize: fontSizes.sm,
+    lineHeight: 20,
+  },
+  copyButton: { marginTop: 4 },
 });
