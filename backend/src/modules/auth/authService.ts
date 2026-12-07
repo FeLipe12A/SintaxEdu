@@ -49,6 +49,15 @@ export class AuthService {
     return { usuario, token: this.gerarToken(usuario.id) };
   }
 
+  async obterUsuario(usuarioId: number): Promise<UsuarioPublico> {
+    const { rows } = await pool.query<UsuarioPublico>(
+      'SELECT id, nome, email FROM usuarios WHERE id = $1',
+      [usuarioId],
+    );
+    if (!rows[0]) throw new HttpError(404, 'Usuário não encontrado');
+    return rows[0];
+  }
+
   private gerarToken(usuarioId: number): string {
     return jwt.sign({ sub: String(usuarioId) }, process.env.JWT_SECRET!, {
       expiresIn: '7d',

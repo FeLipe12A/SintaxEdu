@@ -23,6 +23,11 @@ const marcarProgresso: RequestHandler = async (req, res) => {
   res.json(await service.marcarProgresso(req.usuarioId!, id, concluido));
 };
 
+const continuar: RequestHandler = async (req, res) => {
+  res.json(await service.continuarEstudo(req.usuarioId!));
+};
+
 didaticoRouter.get('/materias', authMiddleware, listarMaterias);
 didaticoRouter.get('/topicos/:id', authMiddleware, obterTopico);
 didaticoRouter.post('/topicos/:id/progresso', authMiddleware, marcarProgresso);
+didaticoRouter.get('/continuar', authMiddleware, continuar);

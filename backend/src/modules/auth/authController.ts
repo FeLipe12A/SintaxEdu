@@ -26,3 +26,7 @@ export const entrar: RequestHandler = async (req, res) => {
   const resultado = await service.entrar(email, senha);
   res.json(resultado);
 };
+
+export const perfil: RequestHandler = async (req, res) => {
+  res.json(await service.obterUsuario(req.usuarioId!));
+};

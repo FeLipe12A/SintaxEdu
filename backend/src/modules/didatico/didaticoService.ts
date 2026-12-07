@@ -27,6 +27,15 @@ export class DidaticoService {
       [topicoId, usuarioId],
     );
     if (!rows[0]) throw new HttpError(404, 'Tópico não encontrado');
+    
+    await pool.query(
+      `INSERT INTO progresso_topico (usuario_id, topico_id, concluido, ultimo_acesso)
+      VALUES ($1, $2, false, now())
+      ON CONFLICT (usuario_id, topico_id)
+      DO UPDATE SET ultimo_acesso = now()`,
+      [usuarioId, topicoId],
+    );
+
     return rows[0];
   }
 
@@ -39,5 +48,20 @@ export class DidaticoService {
       [usuarioId, topicoId, concluido],
     );
     return { topicoId, concluido };
+  }
+
+  async continuarEstudo(usuarioId: number) {
+    const { rows } = await pool.query(
+      `SELECT t.id, t.titulo, t.tempo_leitura_min,
+              m.id AS materia_id, m.nome AS materia
+      FROM progresso_topico p
+      JOIN topicos_estudo t ON t.id = p.topico_id
+      JOIN materias m ON m.id = t.materia_id
+      WHERE p.usuario_id = $1 AND p.concluido = false
+      ORDER BY p.ultimo_acesso DESC
+      LIMIT 1`,
+      [usuarioId],
+    );
+    return rows[0] ?? null;
   }
 }
