@@ -60,7 +60,7 @@ export default function PerfilScreen() {
       id: 'sinteses',
       title: 'Histórico de Sínteses',
       icon: 'sparkles-outline',
-      onPress: () => router.push('/(tabs)/estudo'),
+      onPress: () => router.push('/historico-sintese' as Href),
     },
     {
       id: 'resolucoes',

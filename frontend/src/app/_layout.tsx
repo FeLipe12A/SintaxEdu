@@ -29,6 +29,8 @@ export default function RootLayout() {
         <Stack.Screen name="sobre" options={{ headerShown: false }} />
         <Stack.Screen name="topico/[id]" options={{ headerShown: false }} />
         <Stack.Screen name="historico-resolucoes" options={{ headerShown: false }} />
+        <Stack.Screen name="historico-sintese" options={{ headerShown: false }} />
+        <Stack.Screen name="sintese/[id]" options={{ headerShown: false }} />
       </Stack>
     </SafeAreaProvider>
   );
