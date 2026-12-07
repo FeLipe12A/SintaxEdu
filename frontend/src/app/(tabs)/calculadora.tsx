@@ -11,8 +11,9 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   TouchableOpacity,
-  View,
+  View
 } from 'react-native';
 
 const operationTypes = ['Derivada', 'Integral', 'Limite', 'Álgebra'];
@@ -51,6 +52,8 @@ export default function CalculadoraScreen() {
   const [selectedOp, setSelectedOp] = useState('Limite');
   const [resolvendo, setResolvendo] = useState(false);
   const [activeKeyboardTab, setActiveKeyboardTab] = useState<KeyboardTabKey>(3); // 3 = lim dx ∫ Σ ∞
+  const [ponto, setPonto] = useState('0');
+  const [direcao, setDirecao] = useState<'+' | '-'>('+');
 
   const handleKeyPress = (key: string) => {
     setExpression((prev) => prev + key);
@@ -65,14 +68,31 @@ export default function CalculadoraScreen() {
   };
 
   const handleShowSolution = async () => {
+    const operacao = (
+      selectedOp.toLowerCase() === 'álgebra' ? 'algebra' : selectedOp.toLowerCase()
+    ) as OperacaoCalculo;
+    const pontoLimpo = ponto.trim();
+
+    if (!expression.trim()) {
+      Alert.alert('Expressão vazia', 'Digite uma expressão antes de resolver.');
+      return;
+    }
+
+    if (operacao === 'limite' && pontoLimpo === '') {
+      Alert.alert('Ponto do limite', 'Informe o valor para onde x tende.');
+      return;
+    }
+
     setResolvendo(true);
     try {
-      const operacao = selectedOp.toLowerCase() === 'álgebra' ? 'algebra' 
-      : (selectedOp.toLowerCase() as OperacaoCalculo);
-      const solucao = await resolverExpressao({ operacao, expressao: expression, ponto: operacao === 'limite' ? '0' : undefined });
+      const solucao = await resolverExpressao({
+        operacao,
+        expressao: expression,
+        ...(operacao === 'limite' ? { ponto: pontoLimpo, direcao } : {}),
+      });
       router.push({ pathname: '/solucao', params: { id: String(solucao.id) } });
     } catch (erro) {
-      Alert.alert('Erro', erro instanceof Error ? erro.message : 'Falha ao resolver a expressão');
+      Alert.alert('Erro', erro instanceof Error ? erro.message : 'Falha ao resolver');
     } finally {
       setResolvendo(false);
     }
@@ -138,27 +158,66 @@ export default function CalculadoraScreen() {
               <View style={styles.limitChip}>
                 <Text style={styles.limitChipText}>x →</Text>
               </View>
-              <View style={styles.limitChipActive}>
-                <Text style={styles.limitChipTextActive}>0</Text>
-              </View>
-              <View style={styles.limitChip}>
-                <Text style={styles.limitChipText}>∞</Text>
-              </View>
-              <View style={styles.limitChip}>
-                <Text style={styles.limitChipText}>0</Text>
-              </View>
+
+              <TextInput
+                style={styles.limitInput}
+                value={ponto}
+                onChangeText={setPonto}
+                keyboardType="numbers-and-punctuation"
+                placeholder="0"
+                placeholderTextColor={colors.textMuted}
+                maxLength={12}
+              />
+  
+              {[
+                { valor: '0', rotulo: '0' },
+                { valor: '1', rotulo: '1' },
+                { valor: '-1', rotulo: '−1' },
+                { valor: 'oo', rotulo: '∞' },
+              ].map((atalho) => {
+                const ativo = ponto === atalho.valor;
+                return (
+                  <TouchableOpacity
+                    key={atalho.valor}
+                    onPress={() => setPonto(atalho.valor)}
+                    style={ativo ? styles.limitChipActive : styles.limitChip}
+                    activeOpacity={0.7}
+                  >
+                    <Text style={ativo ? styles.limitChipTextActive : styles.limitChipText}>
+                      {atalho.rotulo}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
             </View>
 
             <View style={styles.limitSignToggle}>
-              <Text style={styles.limitSignText}>±</Text>
-              <Text style={styles.limitSignTextSub}>+  -</Text>
+              {(['+', '-'] as const).map((sinal) => {
+                const ativo = direcao === sinal;
+                return (
+                  <TouchableOpacity
+                    key={sinal}
+                    onPress={() => setDirecao(sinal)}
+                    style={[styles.limitSignOption, ativo && styles.limitSignOptionActive]}
+                    activeOpacity={0.7}
+                  >
+                    <Text style={[styles.limitSignText, ativo && styles.limitSignTextActive]}>
+                      {sinal === '+' ? '+' : '−'}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
             </View>
           </View>
         )}
 
         {/* Descrição do Status */}
         <Text style={styles.statusDescription}>
-          • Limite quando x → 0 — resolução analítica disponível
+          {selectedOp === 'Limite'
+            ? `• Limite quando x → ${ponto === 'oo' ? '∞' : ponto || '?'} ${
+                direcao === '+' ? 'pela direita' : 'pela esquerda'
+              }`
+            : '• Resolução analítica disponível'}
         </Text>
 
         {/* Botão de Destaque: Mostrar Solução */}
@@ -413,24 +472,41 @@ const styles = StyleSheet.create({
     fontSize: fontSizes.xs,
     fontWeight: fontWeights.bold,
   },
+  limitInput: {
+    minWidth: 56,
+    height: 30,
+    paddingHorizontal: 8,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.backgroundDark,
+    color: colors.textPrimary,
+    fontFamily: mathFontFamily,
+    fontSize: fontSizes.xs,
+    textAlign: 'center',
+  },
   limitSignToggle: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: colors.border,
+    overflow: 'hidden',
+  },
+  limitSignOption: {
     paddingHorizontal: 12,
     paddingVertical: 6,
-    borderRadius: 8,
+    backgroundColor: colors.backgroundDark,
+  },
+  limitSignOptionActive: {
     backgroundColor: colors.primary,
   },
   limitSignText: {
-    color: colors.backgroundDark,
+    color: colors.textSecondary,
     fontSize: fontSizes.sm,
     fontWeight: fontWeights.bold,
   },
-  limitSignTextSub: {
+  limitSignTextActive: {
     color: colors.backgroundDark,
-    fontSize: fontSizes.xs,
-    fontWeight: fontWeights.semibold,
   },
   statusDescription: {
     fontSize: fontSizes.xs,

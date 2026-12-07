@@ -10,7 +10,7 @@ const entradaSchema = z.object({
   operacao: z.enum(['derivada', 'integral', 'limite', 'algebra']),
   expressao: z.string().trim().min(1, 'Informe a expressão').max(500),
   variavel: z.string().default('x'),
-  ponto: z.string().optional(),
+  ponto: z.string().trim().min(1, 'Informe o ponto do limite').optional(),
   direcao: z.enum(['+', '-']).default('+'),
 });
 

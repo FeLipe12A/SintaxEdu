@@ -52,6 +52,7 @@ export async function resolverExpressao(params: {
   operacao: OperacaoCalculo;
   expressao: string;
   ponto?: string;
+  direcao?: '+' | '-';
 }): Promise<SolucaoCalculo> {
   const token = await lerToken();
   return requisitar<SolucaoCalculo>('/calculadora/resolver', {
