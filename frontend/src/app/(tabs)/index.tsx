@@ -5,6 +5,7 @@ import { Heading } from '@/components/Typography';
 import { colors } from '@/constants/colors';
 import { fontSizes, fontWeights } from '@/constants/typography';
 import { buscarMaterias, type Materia } from '@/services/materias';
+import { buscarContinuar, type TopicoEmAndamento } from '@/services/topicos';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
@@ -19,19 +20,29 @@ import {
 export default function InicioScreen() {
   const [materias, setMaterias] = useState<Materia[]>([]);
   const [carregando, setCarregando] = useState(true);
+  const [continuar, setContinuar] = useState<TopicoEmAndamento | null>(null);
 
   useFocusEffect(
     useCallback(() => {
       let ativo = true;
+
       buscarMaterias()
         .then((dados) => ativo && setMaterias(dados))
         .catch(() => ativo && setMaterias([]))
         .finally(() => ativo && setCarregando(false));
+
+      buscarContinuar()
+        .then((dados) => ativo && setContinuar(dados))
+        .catch(() => ativo && setContinuar(null));
+
       return () => {
         ativo = false;
       };
     }, []),
   );
+
+  const materiaAtual = continuar ? materias.find((m) => m.id === continuar.materia_id) : undefined;
+  const progressoContinuar = materiaAtual && materiaAtual.total > 0 ? materiaAtual.concluidos / materiaAtual.total : 0;
 
   return (
     <View style={styles.container}>
@@ -129,36 +140,52 @@ export default function InicioScreen() {
           Continuar Estudando
         </Heading>
 
-        <Card style={styles.continueCard}>
-          <View style={styles.continueTagRow}>
-            <Text style={styles.continueTag}>CÁLCULO I · ÚLTIMO ACESSO</Text>
-          </View>
+        {continuar ? (
+          <Card style={styles.continueCard}>
+            <View style={styles.continueTagRow}>
+              <Text style={styles.continueTag}>
+                {continuar.materia.toUpperCase()} · ÚLTIMA LEITURA
+              </Text>
+            </View>
 
-          <Text style={styles.continueTopicTitle}>Derivadas: Regra da Cadeia</Text>
-          <Text style={styles.continueSubtitle}>
-            Você parou na seção 3 de 5 · resta 4 min
-          </Text>
+            <Text style={styles.continueTopicTitle}>{continuar.titulo}</Text>
+            <Text style={styles.continueSubtitle}>
+              {materiaAtual
+                ? `${materiaAtual.concluidos} de ${materiaAtual.total} tópicos concluídos`
+                : continuar.materia}
+              {continuar.tempo_leitura_min
+                ? ` · ${continuar.tempo_leitura_min} min de leitura`
+                : ''}
+            </Text>
 
-          {/* Barra de Progresso do Tópico */}
-          <View style={styles.progressBarBackground}>
-            <View
-              style={[
-                styles.progressBarFill,
-                { width: '60%', backgroundColor: colors.primary },
-              ]}
+            {/* A barra mostra o progresso da disciplina, não do tópico */}
+            <View style={styles.progressBarBackground}>
+              <View
+                style={[
+                  styles.progressBarFill,
+                  { width: `${progressoContinuar * 100}%`, backgroundColor: colors.primary },
+                ]}
+              />
+            </View>
+
+            <Button
+              title="Continuar"
+              variant="primary"
+              size="md"
+              icon={<Ionicons name="play" size={16} color="#FFFFFF" />}
+              onPress={() =>
+                router.push({ pathname: '/topico/[id]', params: { id: String(continuar.id) } })
+              }
+              style={styles.continueButton}
             />
-          </View>
-
-          {/* Botão Continuar */}
-          <Button
-            title="Continuar"
-            variant="primary"
-            size="md"
-            icon={<Ionicons name="play" size={16} color="#FFFFFF" />}
-            onPress={() => router.push('/topico/1')}
-            style={styles.continueButton}
-          />
-        </Card>
+          </Card>
+        ) : (
+          <Card style={styles.continueCard}>
+            <Text style={styles.continueSubtitle}>
+              Nenhum tópico em andamento. Abra uma disciplina para começar.
+            </Text>
+          </Card>
+        )}
       </ScrollView>
     </View>
   );

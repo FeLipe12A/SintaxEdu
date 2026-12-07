@@ -2,8 +2,10 @@ import { Button } from '@/components/Button';
 import { colors } from '@/constants/colors';
 import { fontSizes, fontWeights } from '@/constants/typography';
 import { removerToken } from '@/services/sessao';
+import { buscarPerfil, Perfil } from '@/services/usuario';
 import { Ionicons } from '@expo/vector-icons';
-import { Href, router } from 'expo-router';
+import { Href, router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 import {
   Alert,
   ScrollView,
@@ -23,6 +25,30 @@ interface ProfileMenuItem {
 
 export default function PerfilScreen() {
   const insets = useSafeAreaInsets();
+  const [perfil, setPerfil] = useState<Perfil | null>(null);
+
+  useFocusEffect(
+    useCallback(() => {
+      let ativo = true;
+      buscarPerfil()
+        .then((dados) => ativo && setPerfil(dados))
+        .catch(() => {});
+      return () => {
+        ativo = false;
+      };
+    }, []),
+  );
+
+  const iniciais = perfil
+    ? perfil.nome
+        .split(' ')
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((parte) => parte[0])
+        .join('')
+        .toUpperCase()
+    : '';
+
   const menuItems: ProfileMenuItem[] = [
     {
       id: 'disciplinas',
@@ -75,10 +101,10 @@ export default function PerfilScreen() {
         {/* Cabeçalho do Perfil com Avatar */}
         <View style={styles.profileHeader}>
           <View style={styles.avatarCircle}>
-            <Text style={styles.avatarInitials}>FA</Text>
+            <Text style={styles.avatarInitials}>{iniciais || '…'}</Text>
           </View>
-          <Text style={styles.userName}>Felipe Augusto</Text>
-          <Text style={styles.userEmail}>felipe.augusto@gmail.com</Text>
+          <Text style={styles.userName}>{perfil?.nome ?? 'Carregando...'}</Text>
+          <Text style={styles.userEmail}>{perfil?.email ?? ''}</Text>
         </View>
 
         {/* Menu de Opções de Gerenciamento */}

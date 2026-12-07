@@ -18,6 +18,14 @@ export interface Topico {
   concluido: boolean;
 }
 
+export interface TopicoEmAndamento {
+  id: number;
+  titulo: string;
+  tempo_leitura_min: number | null;
+  materia_id: number;
+  materia: string;
+}
+
 export async function buscarTopico(id: number): Promise<Topico> {
   const token = await lerToken();
   return requisitar<Topico>(`/topicos/${id}`, { token });
@@ -30,4 +38,9 @@ export async function marcarConcluido(id: number, concluido: boolean): Promise<v
     corpo: { concluido },
     token,
   });
+}
+
+export async function buscarContinuar(): Promise<TopicoEmAndamento | null> {
+  const token = await lerToken();
+  return requisitar<TopicoEmAndamento | null>('/continuar', { token });
 }
