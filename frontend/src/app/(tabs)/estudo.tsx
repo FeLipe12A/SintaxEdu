@@ -98,6 +98,8 @@ export default function EstudoScreen() {
       ].join('\n')
     : '';
 
+  const nomeMateriaSelecionada = materias.find((m) => m.id === materiaId)?.nome ?? null;
+
   return (
     <View style={styles.container}>
       <Header title="Estudar" rightIcon="more" />
@@ -186,25 +188,7 @@ export default function EstudoScreen() {
 
         {/* Resultado */}
         {sintese && (
-          <SinteseCard sintese={sintese}>
-            <Button
-              title={copiado ? 'Copiado!' : 'Copiar Resumo'}
-              variant="dark"
-              size="md"
-              icon={
-                <Ionicons
-                  name={copiado ? 'checkmark' : 'copy-outline'}
-                  size={16}
-                  color={copiado ? colors.accentGreen : colors.textPrimary}
-                />
-              }
-              onPress={() => {
-                setCopiado(true);
-                setTimeout(() => setCopiado(false), 2000);
-              }}
-              style={styles.copyButton}
-            />
-          </SinteseCard>
+          <SinteseCard sintese={sintese} materia={nomeMateriaSelecionada} />
         )}
       </ScrollView>
     </View>

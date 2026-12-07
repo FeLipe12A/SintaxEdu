@@ -1,17 +1,38 @@
 import { colors } from '@/constants/colors';
 import { fontSizes, fontWeights } from '@/constants/typography';
 import type { SinteseConteudo } from '@/services/estudo';
-import type { ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { formatarSinteseParaCopia } from '@/services/formatarSintese';
+import Ionicons from '@expo/vector-icons/build/Ionicons';
+import * as Clipboard from 'expo-clipboard';
+import { useEffect, useState } from 'react';
+import { Alert, StyleSheet, Text, View } from 'react-native';
+import { Button } from './Button';
 import { Card } from './Card';
 
 interface SinteseCardProps {
   sintese: SinteseConteudo;
-  children?: ReactNode;
+  materia?: string | null;
 }
 
-export function SinteseCard({ sintese, children }: SinteseCardProps) {
-  return (
+export function SinteseCard({ sintese, materia }: SinteseCardProps) {
+    const [copiado, setCopiado] = useState(false);
+
+    useEffect(() => {
+        if (!copiado) return;
+        const timer = setTimeout(() => setCopiado(false), 2000);
+        return () => clearTimeout(timer);
+    }, [copiado]);
+
+    const copiarResumo = async () => {
+        try {
+        await Clipboard.setStringAsync(formatarSinteseParaCopia(sintese, materia));
+        setCopiado(true);
+        } catch {
+        Alert.alert('Erro', 'Não foi possível copiar o resumo.');
+        }
+    };
+
+    return (
     <Card style={styles.resultCard}>
       <Text style={styles.execSummaryTag}>RESUMO EXECUTIVO</Text>
       <Text style={styles.titulo}>{sintese.titulo}</Text>
@@ -39,7 +60,20 @@ export function SinteseCard({ sintese, children }: SinteseCardProps) {
         <Text style={styles.exemploText}>{sintese.exemplo_pratico}</Text>
       </View>
 
-      {children}
+      <Button
+        title={copiado ? 'Copiado!' : 'Copiar Resumo'}
+        variant="dark"
+        size="md"
+        icon={
+            <Ionicons
+            name={copiado ? 'checkmark' : 'copy-outline'}
+            size={16}
+            color={copiado ? colors.accentGreen : colors.textPrimary}
+            />
+        }
+        onPress={copiarResumo}
+        style={styles.copyButton}
+        />
     </Card>
   );
 }
@@ -97,4 +131,5 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   exemploText: { color: colors.textSecondary, fontSize: fontSizes.sm, lineHeight: 20 },
+  copyButton: { marginTop: 4 },
 });

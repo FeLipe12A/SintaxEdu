@@ -69,7 +69,7 @@ export default function SinteseDetalheScreen() {
           <Text style={styles.entrada}>{sintese.entrada}</Text>
         </Card>
 
-        <SinteseCard sintese={sintese} />
+        <SinteseCard sintese={sintese} materia={sintese.materia} />
       </ScrollView>
     </View>
   );
